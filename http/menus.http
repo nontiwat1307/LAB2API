@@ -1,0 +1,102 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการหน้าแรก หน้าละ 3 รายการ ต้องได้รหัส 200 (meta.total = 10, totalPages = 4)
+GET {{host}}/menus?page=1&limit=3
+
+### 2. กรอง shop และ maxPrice พร้อมกัน ต้องได้รหัส 200 (ร้านป้าแดง ราคาไม่เกิน 50 -> รหัส 3, 9)
+GET {{host}}/menus?shop=ร้านป้าแดง&maxPrice=50
+
+### 3. กรองเฉพาะ maxPrice ต้องได้รหัส 200
+GET {{host}}/menus?maxPrice=30
+
+### 4. ค้นหาจากชื่ออาหารและชื่อร้าน ต้องได้รหัส 200 (ค้นชื่อร้าน "น้ำใส" -> รหัส 5, 6)
+GET {{host}}/menus/search?q=น้ำใส
+
+### 5. ค้นหาจากชื่ออาหาร ต้องได้รหัส 200 (ข้าว -> หลายรายการ)
+GET {{host}}/menus/search?q=ข้าว
+
+### 6. อ่านรายตัว ต้องได้รหัส 200
+GET {{host}}/menus/4
+
+### 7. สร้างรายการใหม่ ต้องได้รหัส 201 และได้ id = 11
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ข้าวผัดปู",
+  "shop": "ร้านลุงชัย",
+  "category": "rice",
+  "price": 80,
+  "spicyLevel": 1
+}
+
+### 8. แก้ไขบางเขตข้อมูล (PATCH) ต้องได้รหัส 200
+PATCH {{host}}/menus/4
+Content-Type: application/json
+
+{ "price": 75 }
+
+### 9. ลบรายการที่ 11 ต้องได้รหัส 204 และไม่มี Body (รันข้อ 7 ก่อน)
+DELETE {{host}}/menus/11
+
+### ---------- กรณีผิดพลาด ----------
+
+### E1. ไม่พบรายการ ต้องได้รหัส 404
+GET {{host}}/menus/99
+
+### E2. id ไม่ใช่ตัวเลข ต้องได้รหัส 400
+GET {{host}}/menus/abc
+
+### E3. maxPrice ไม่ใช่จำนวนเต็ม ต้องได้รหัส 400
+GET {{host}}/menus?maxPrice=abc
+
+### E4. maxPrice ติดลบ ต้องได้รหัส 400
+GET {{host}}/menus?maxPrice=-5
+
+### E5. maxPrice เป็นทศนิยม ต้องได้รหัส 400
+GET {{host}}/menus?maxPrice=50.5
+
+### E6. limit เกินเพดาน 50 ต้องได้รหัส 400
+GET {{host}}/menus?limit=100
+
+### E7. search ไม่ส่ง q ต้องได้รหัส 400
+GET {{host}}/menus/search
+
+### E8. สร้างโดยส่งข้อมูลผิด (category ผิด, price ต่ำกว่า 10, spicyLevel เกิน 5) ต้องได้รหัส 400
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "pizza",
+  "price": 5,
+  "spicyLevel": 9
+}
+
+### E9. สร้างโดยส่ง price เป็นข้อความ ต้องได้รหัส 400
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "rice",
+  "price": "สี่สิบ",
+  "spicyLevel": 1
+}
+
+### E10. PATCH ด้วย body ว่าง ต้องได้รหัส 400
+PATCH {{host}}/menus/4
+Content-Type: application/json
+
+{}
+
+### E11. PATCH รายการที่ไม่มี ต้องได้รหัส 404
+PATCH {{host}}/menus/99
+Content-Type: application/json
+
+{ "price": 60 }
+
+### E12. DELETE รายการที่ไม่มี ต้องได้รหัส 404
+DELETE {{host}}/menus/99

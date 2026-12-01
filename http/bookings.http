@@ -1,0 +1,123 @@
+@host = http://localhost:3000/v1
+
+### 1. อ่านรายการหน้าแรก หน้าละ 3 รายการ ต้องได้รหัส 200 (meta.total = 10, totalPages = 4)
+GET {{host}}/bookings?page=1&limit=3
+
+### 2. กรอง room และ date พร้อมกัน ต้องได้รหัส 200 (R301 วันที่ 2026-12-01 -> รหัส 1, 10)
+GET {{host}}/bookings?room=R301&date=2026-12-01
+
+### 3. กรองเฉพาะ room ต้องได้รหัส 200 (R301 -> รหัส 1, 5, 9, 10)
+GET {{host}}/bookings?room=R301
+
+### 4. ค้นหาจากชื่อผู้จอง ไม่แยกตัวพิมพ์ใหญ่เล็ก ต้องได้รหัส 200 (ปวีณา -> รหัส 2, 7, 9)
+GET {{host}}/bookings/search?q=ปวีณา
+
+### 5. อ่านรายตัว ต้องได้รหัส 200
+GET {{host}}/bookings/3
+
+### 6. สร้างรายการใหม่ ต้องได้รหัส 201 และได้ id = 11
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R402",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "2026-12-05",
+  "startHour": 13,
+  "hours": 2
+}
+
+### 7. แก้ไขบางเขตข้อมูล (PATCH) ต้องได้รหัส 200
+PATCH {{host}}/bookings/3
+Content-Type: application/json
+
+{ "startHour": 10, "hours": 2 }
+
+### 8. ลบรายการที่ 11 ต้องได้รหัส 204 และไม่มี Body (รันข้อ 6 ก่อน)
+DELETE {{host}}/bookings/11
+
+### ---------- กรณีผิดพลาด ----------
+
+### E1. ไม่พบรายการ ต้องได้รหัส 404
+GET {{host}}/bookings/99
+
+### E2. id ไม่ใช่ตัวเลข ต้องได้รหัส 400
+GET {{host}}/bookings/abc
+
+### E3. date ที่ใช้กรองไม่ตรงรูปแบบ YYYY-MM-DD ต้องได้รหัส 400
+GET {{host}}/bookings?date=01-12-2026
+
+### E4. room ที่ใช้กรองไม่อยู่ในรายการ ต้องได้รหัส 400
+GET {{host}}/bookings?room=R999
+
+### E5. page = 0 ต้องได้รหัส 400
+GET {{host}}/bookings?page=0
+
+### E6. limit เกินเพดาน 50 ต้องได้รหัส 400
+GET {{host}}/bookings?limit=100
+
+### E7. search ไม่ส่ง q ต้องได้รหัส 400
+GET {{host}}/bookings/search
+
+### E8. สร้างโดย date ไม่ตรงรูปแบบ ต้องได้รหัส 400
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "5/12/2026",
+  "startHour": 9,
+  "hours": 2
+}
+
+### E9. สร้างโดย startHour นอกช่วง 8-18 ต้องได้รหัส 400
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "2026-12-05",
+  "startHour": 20,
+  "hours": 2
+}
+
+### E10. สร้างโดย room ผิดและ hours เกิน 4 ต้องได้รหัส 400
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R999",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "2026-12-05",
+  "startHour": 9,
+  "hours": 8
+}
+
+### E11. date ตรงรูปแบบแต่ไม่มีวันนี้จริง (30 กุมภาพันธ์) ต้องได้รหัส 400
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "2026-02-30",
+  "startHour": 9,
+  "hours": 2
+}
+
+### E12. PATCH ด้วย startHour นอกช่วง ต้องได้รหัส 400
+PATCH {{host}}/bookings/3
+Content-Type: application/json
+
+{ "startHour": 7 }
+
+### E13. PATCH รายการที่ไม่มี ต้องได้รหัส 404
+PATCH {{host}}/bookings/99
+Content-Type: application/json
+
+{ "hours": 1 }
+
+### E14. DELETE รายการที่ไม่มี ต้องได้รหัส 404
+DELETE {{host}}/bookings/99
